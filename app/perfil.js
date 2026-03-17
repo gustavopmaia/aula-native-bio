@@ -33,11 +33,10 @@ const styles = StyleSheet.create({
   titulo: { fontSize: 28, fontWeight: "bold", marginBottom: 12 },
   descricao: { fontSize: 16, color: "#555", marginBottom: 24 },
   voltar: { fontSize: 16, color: "#E83D84", fontWeight: "600" },
-  tecnologias: { display: "flex", flexDirection: "row", marginBottom: 20 },
+  tecnologias: { display: "flex", flexDirection: "row", marginBottom: 20, gap: 10 },
   tecnologia: {
     display: "flex",
     backgroundColor: "#E83D84",
-    marginRight: 10,
     width: 120,
     height: 50,
     justifyContent: "center",
