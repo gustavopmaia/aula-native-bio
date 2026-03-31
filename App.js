@@ -1,83 +1,86 @@
-import {
-  View,
-  Text,
-  Image,
-  StyleSheet,
-  Linking,
-  TouchableOpacity,
-} from "react-native";
+import { useState, useEffect } from "react";
+import { View, TextInput, Button, FlatList, StyleSheet, Text } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import TarefaItem from "./components/TarefaItem";
 
 export default function App() {
-  const usuario = {
-    nome: "Gustavo Maia",
-    curso: "Ciência da Computação - 2o Ano",
-    bio: "Dev Fullstack - TypeScript",
-    linkedin: "https://linkedin.com/in/gustavopmaia",
-    github: "https://github.com/gustavopmaia",
-    avatar:
-      "https://avatars.githubusercontent.com/u/67283753?v=4&size=256",
+  const [tarefas, setTarefas] = useState([]);
+  const [isToggle, setIsToggle] = useState(false);
+  const [texto, setTexto] = useState("");
+  // 📖 Carregar ao abrir o app
+  useEffect(() => {
+    carregarTarefas();
+  }, []);
+  const carregarTarefas = async () => {
+    const dados = await AsyncStorage.getItem("tarefas");
+    if (dados) setTarefas(JSON.parse(dados));
   };
+  const salvarTarefas = async (lista) => {
+    await AsyncStorage.setItem("tarefas", JSON.stringify(lista));
+  };
+  const adicionarTarefa = () => {
+    if (!texto.trim()) return;
+    const nova = { id: Date.now().toString(), texto, isFinished: false };
+    const novaLista = [...tarefas, nova];
+    setTarefas(novaLista);
+    salvarTarefas(novaLista);
+    setTexto("");
+  };
+  const removerTarefa = (id) => {
+    const novaLista = tarefas.filter((t) => t.id !== id);
+    setTarefas(novaLista);
+    salvarTarefas(novaLista);
+  };
+  const resetTarefas = () => {
+    setTarefas([])
+    salvarTarefas([])
+  };
+  const concluirTarefa = (id) => {
+    const novaLista = tarefas.map((t) =>
+      t.id === id ? { ...t, isFinished: !t.isFinished } : t
+    );
 
-  const onPress = (link) => {
-    Linking.openURL(link);
+    setTarefas(novaLista);
+    salvarTarefas(novaLista);
   };
 
   return (
     <View style={styles.container}>
-      {/* Avatar */}
-      <Image source={{ uri: usuario.avatar }} style={styles.avatar} />
-      {/* Nome */}
-      <Text style={styles.nome}>{usuario.nome}</Text>
-      {/* Bio */}
-      <Text style={styles.bio}>{usuario.bio}</Text>
-      <Text style={styles.bio}>{usuario.curso}</Text>
-      <View style={styles.buttons}>
-        <TouchableOpacity onPress={() => onPress(usuario.github)}>
-          <Text style={styles.button}>Github</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => onPress(usuario.linkedin)}>
-          <Text style={styles.button}>LinkedIn</Text>
-        </TouchableOpacity>
+      <TextInput
+        value={texto}
+        onChangeText={setTexto}
+        placeholder="Nova tarefa..."
+        style={styles.input}
+      />
+      <Text>Tarefas pendentes: {tarefas.filter(t => !t.isFinished).length}</Text>
+      <Button title="Adicionar ➕" onPress={adicionarTarefa} />
+      <View style={{ marginTop: 5 }}>
+        <Button title="Resetar ❌" onPress={resetTarefas} />
       </View>
+      <FlatList
+        data={tarefas}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <TarefaItem
+            tarefa={item}
+            onRemover={removerTarefa}
+            isToggle={isToggle}
+            onToggle={concluirTarefa}
+          />
+        )}
+      />
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "	#eabcbc",
-    padding: 20,
-  },
-  buttons: {
-    backgroundColor: "#c88e8e",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  button: {
-    color: "#eabcbc",
-    textDecorationLine: "underline"
-  },
-  avatar: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 3,
-    borderColor: "#ffb1b7",
-    marginBottom: 16,
-  },
-  nome: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#b18686",
-    marginBottom: 8,
-  },
-  bio: {
-    fontSize: 14,
-    color: "	#b77e7e",
-    textAlign: "center",
-    marginBottom: 16,
+  container: { flex: 1, padding: 40, paddingTop: 60 },
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 10,
+    fontSize: 16,
   },
 });
