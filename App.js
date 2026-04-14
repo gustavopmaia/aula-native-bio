@@ -1,83 +1,187 @@
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
-  Image,
-  StyleSheet,
-  Linking,
+  TextInput,
   TouchableOpacity,
+  Alert,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 export default function App() {
-  const usuario = {
-    nome: "Gustavo Maia",
-    curso: "Ciência da Computação - 2o Ano",
-    bio: "Dev Fullstack - TypeScript",
-    linkedin: "https://linkedin.com/in/gustavopmaia",
-    github: "https://github.com/gustavopmaia",
-    avatar:
-      "https://avatars.githubusercontent.com/u/67283753?v=4&size=256",
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [confirmacaoSenha, setConfirmacaoSenha] = useState("");
+
+  const [senhaVisivel, setSenhaVisivel] = useState(false);
+  const [confirmacaoVisivel, setConfirmacaoVisivel] = useState(false);
+
+  const [canProceed, setCanProceed] = useState(false);
+  const [erros, setErros] = useState({});
+
+  const validar = () => {
+    const novosErros = {};
+
+    if (!email.includes("@")) {
+      novosErros.email = "E-mail inválido";
+    }
+
+    if (senha.length < 6) {
+      novosErros.senha = "Senha deve ter no mínimo 6 caracteres";
+    }
+
+    if (senha !== confirmacaoSenha) {
+      novosErros.confirmacao = "As senhas não coincidem";
+    }
+
+    setErros(novosErros);
+
+    return Object.keys(novosErros).length === 0;
   };
 
-  const onPress = (link) => {
-    Linking.openURL(link);
+  const handleLogin = () => {
+    if (validar()) {
+      Alert.alert("Cadastro realizado!", `Bem-vindo, ${email}! 🎉`);
+    }
   };
+
+  useEffect(() => {
+    const valido =
+      email.includes("@") &&
+      senha.length >= 6 &&
+      senha === confirmacaoSenha;
+
+    setCanProceed(valido);
+  }, [email, senha, confirmacaoSenha]);
 
   return (
-    <View style={styles.container}>
-      {/* Avatar */}
-      <Image source={{ uri: usuario.avatar }} style={styles.avatar} />
-      {/* Nome */}
-      <Text style={styles.nome}>{usuario.nome}</Text>
-      {/* Bio */}
-      <Text style={styles.bio}>{usuario.bio}</Text>
-      <Text style={styles.bio}>{usuario.curso}</Text>
-      <View style={styles.buttons}>
-        <TouchableOpacity onPress={() => onPress(usuario.github)}>
-          <Text style={styles.button}>Github</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => onPress(usuario.linkedin)}>
-          <Text style={styles.button}>LinkedIn</Text>
-        </TouchableOpacity>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <Text style={styles.titulo}>🔐 Cadastro</Text>
+
+      <TextInput
+        placeholder="E-mail"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        style={styles.input}
+      />
+      {erros.email && <Text style={styles.erro}>{erros.email}</Text>}
+@
+      <View style={styles.senhaContainer}>
+        <TextInput
+          placeholder="Senha"
+          value={senha}
+          onChangeText={setSenha}
+          secureTextEntry={!senhaVisivel}
+          style={[styles.input, { flex: 1, marginBottom: 0, borderWidth: 0 }]}
+        />
+
+        <Text
+          onPress={() => setSenhaVisivel(!senhaVisivel)}
+          style={styles.olho}
+        >
+          {senhaVisivel ? "🙈" : "👁️"}
+        </Text>
       </View>
-    </View>
+      {erros.senha && <Text style={styles.erro}>{erros.senha}</Text>}
+
+      <View style={styles.senhaContainer}>
+        <TextInput
+          placeholder="Confirmar senha"
+          value={confirmacaoSenha}
+          onChangeText={setConfirmacaoSenha}
+          secureTextEntry={!confirmacaoVisivel}
+          style={[styles.input, { flex: 1, marginBottom: 0, borderWidth: 0 }]}
+        />
+
+        <Text
+          onPress={() => setConfirmacaoVisivel(!confirmacaoVisivel)}
+          style={styles.olho}
+        >
+          {confirmacaoVisivel ? "🙈" : "👁️"}
+        </Text>
+      </View>
+
+      {erros.confirmacao && (
+        <Text style={styles.erro}>{erros.confirmacao}</Text>
+      )}
+
+      <TouchableOpacity
+        style={canProceed ? styles.botaoConfirmar : styles.botao}
+        onPress={handleLogin}
+        disabled={!canProceed}
+      >
+        <Text style={styles.botaoTexto}>Entrar</Text>
+      </TouchableOpacity>
+    </KeyboardAvoidingView>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "	#eabcbc",
-    padding: 20,
+    padding: 24,
+    backgroundColor: "#f5f5f5",
   },
-  buttons: {
-    backgroundColor: "#c88e8e",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  button: {
-    color: "#eabcbc",
-    textDecorationLine: "underline"
-  },
-  avatar: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 3,
-    borderColor: "#ffb1b7",
-    marginBottom: 16,
-  },
-  nome: {
-    fontSize: 22,
+  titulo: {
+    fontSize: 32,
     fontWeight: "bold",
-    color: "#b18686",
-    marginBottom: 8,
-  },
-  bio: {
-    fontSize: 14,
-    color: "	#b77e7e",
     textAlign: "center",
-    marginBottom: 16,
+    marginBottom: 32,
+    color: "#333",
+  },
+  input: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 10,
+    padding: 14,
+    fontSize: 16,
+  },
+  senhaContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 10,
+    marginTop: 8,
+    marginBottom: 8,
+    paddingRight: 10,
+  },
+  olho: {
+    fontSize: 20,
+    padding: 10,
+  },
+  erro: {
+    color: "red",
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  botao: {
+    backgroundColor: "#aaa",
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 16,
+    alignItems: "center",
+  },
+  botaoConfirmar: {
+    backgroundColor: "#6c47ff",
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 16,
+    alignItems: "center",
+  },
+  botaoTexto: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "bold",
   },
 });
