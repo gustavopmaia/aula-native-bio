@@ -1,83 +1,295 @@
+import { useState, useRef, useMemo } from "react";
 import {
   View,
   Text,
-  Image,
-  StyleSheet,
-  Linking,
+  TextInput,
   TouchableOpacity,
+  Switch,
+  ScrollView,
+  Alert,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
+const formatarCPF = (v) =>
+  v
+    .replace(/\D/g, "")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d{1,2})/, "$1-$2")
+    .slice(0, 14);
+
+const formatarTel = (v) =>
+  v
+    .replace(/\D/g, "")
+    .replace(/(\d{2})(\d)/, "($1) $2")
+    .replace(/(\d{5})(\d{1,4})/, "$1-$2")
+    .slice(0, 15);
+
+const Campo = ({ label, erro, children }) => (
+  <View style={styles.campoWrapper}>
+    <Text style={styles.label}>{label}</Text>
+    {children}
+    {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+  </View>
+);
+
+const PERFIS = ["Estudante", "Profissional", "Freelancer"];
+
 export default function App() {
-  const usuario = {
-    nome: "Gustavo Maia",
-    curso: "Ciência da Computação - 2o Ano",
-    bio: "Dev Fullstack - TypeScript",
-    linkedin: "https://linkedin.com/in/gustavopmaia",
-    github: "https://github.com/gustavopmaia",
-    avatar:
-      "https://avatars.githubusercontent.com/u/67283753?v=4&size=256",
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [senhaVisivel, setSenhaVisivel] = useState(false);
+  const [cpf, setCpf] = useState("");
+  const [tel, setTel] = useState("");
+  const [perfil, setPerfil] = useState("");
+  const [termos, setTermos] = useState(false);
+  const [erros, setErros] = useState({});
+  const [carregando, setCarregando] = useState(false);
+
+  const emailRef = useRef(null);
+  const senhaRef = useRef(null);
+  const cpfRef = useRef(null);
+  const telRef = useRef(null);
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const isFormValido = () => {
+  return (
+    nome.trim().length > 0 &&
+    emailRegex.test(email) &&
+    senha.length > 0 &&
+    cpf.length === 14 &&
+    tel.length >= 14 &&
+    perfil &&
+    termos
+  );
+};
+
+  const validar = () => {
+    const e = {};
+
+    if (!nome.trim()) e.nome = "Nome obrigatório";
+    if (!emailRegex.test(email)) e.email = "E-mail inválido";
+    if (!senha) e.senha = "Senha obrigatória";
+    if (cpf.length < 14) e.cpf = "CPF incompleto";
+    if (tel.length < 14) e.tel = "Telefone incompleto";
+    if (!perfil) e.perfil = "Escolha um perfil";
+    if (!termos) e.termos = "Aceite os termos para continuar";
+
+    setErros(e);
+    return Object.keys(e).length === 0;
   };
 
-  const onPress = (link) => {
-    Linking.openURL(link);
+  const handleSubmit = () => {
+    if (!validar()) return;
+
+    setCarregando(true);
+    setTimeout(() => {
+      setCarregando(false);
+      Alert.alert("🎉 Cadastro realizado!", `Bem-vindo(a), ${nome}!`);
+    }, 1500);
   };
 
   return (
-    <View style={styles.container}>
-      {/* Avatar */}
-      <Image source={{ uri: usuario.avatar }} style={styles.avatar} />
-      {/* Nome */}
-      <Text style={styles.nome}>{usuario.nome}</Text>
-      {/* Bio */}
-      <Text style={styles.bio}>{usuario.bio}</Text>
-      <Text style={styles.bio}>{usuario.curso}</Text>
-      <View style={styles.buttons}>
-        <TouchableOpacity onPress={() => onPress(usuario.github)}>
-          <Text style={styles.button}>Github</Text>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.titulo}>📋 Cadastro</Text>
+
+        {/* Nome */}
+        <Campo label="Nome completo" erro={erros.nome}>
+          <TextInput
+            placeholder="Ex: Maria Silva"
+            value={nome}
+            onChangeText={setNome}
+            returnKeyType="next"
+            onSubmitEditing={() => emailRef.current.focus()}
+            style={[styles.input, erros.nome && styles.inputErro]}
+          />
+        </Campo>
+
+        {/* Email */}
+        <Campo label="E-mail" erro={erros.email}>
+          <TextInput
+            ref={emailRef}
+            placeholder="maria@email.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            returnKeyType="next"
+            onSubmitEditing={() => senhaRef.current.focus()}
+            style={[styles.input, erros.email && styles.inputErro]}
+          />
+        </Campo>
+
+        {/* Senha */}
+        <Campo label="Senha" erro={erros.senha}>
+          <View style={styles.inputContainer}>
+            <TextInput
+              ref={senhaRef}
+              placeholder="Sua senha"
+              value={senha}
+              secureTextEntry={!senhaVisivel}
+              onChangeText={setSenha}
+              autoCapitalize="none"
+              returnKeyType="next"
+              onSubmitEditing={() => cpfRef.current.focus()}
+              style={[
+                styles.input,
+                { flex: 1 },
+                erros.senha && styles.inputErro,
+              ]}
+            />
+            <TouchableOpacity onPress={() => setSenhaVisivel(!senhaVisivel)}>
+              <Text style={styles.olho}>{senhaVisivel ? "🙈" : "👁️"}</Text>
+            </TouchableOpacity>
+          </View>
+        </Campo>
+
+        {/* CPF */}
+        <Campo label="CPF" erro={erros.cpf}>
+          <TextInput
+            ref={cpfRef}
+            placeholder="000.000.000-00"
+            value={cpf}
+            onChangeText={(v) => setCpf(formatarCPF(v))}
+            keyboardType="numeric"
+            maxLength={14}
+            returnKeyType="next"
+            onSubmitEditing={() => telRef.current.focus()}
+            style={[styles.input, erros.cpf && styles.inputErro]}
+          />
+        </Campo>
+
+        {/* Telefone */}
+        <Campo label="Telefone" erro={erros.tel}>
+          <TextInput
+            ref={telRef}
+            placeholder="(11) 99999-9999"
+            value={tel}
+            onChangeText={(v) => setTel(formatarTel(v))}
+            keyboardType="phone-pad"
+            maxLength={15}
+            returnKeyType="done"
+            style={[styles.input, erros.tel && styles.inputErro]}
+          />
+        </Campo>
+
+        {/* Perfil */}
+        <Campo label="Perfil" erro={erros.perfil}>
+          <View style={styles.chips}>
+            {PERFIS.map((op) => (
+              <TouchableOpacity
+                key={op}
+                onPress={() => setPerfil(op)}
+                style={[styles.chip, perfil === op && styles.chipAtivo]}
+              >
+                <Text style={{ color: perfil === op ? "#fff" : "#555" }}>
+                  {op}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </Campo>
+
+        {/* Termos */}
+        <View style={styles.termosRow}>
+          <Switch
+            value={termos}
+            onValueChange={setTermos}
+            trackColor={{ false: "#ccc", true: "#6c47ff" }}
+          />
+          <Text style={styles.termosText}>Aceito os termos de uso</Text>
+        </View>
+        {erros.termos ? <Text style={styles.erro}>{erros.termos}</Text> : null}
+
+        {/* Botão */}
+        <TouchableOpacity
+          style={[
+            styles.botao,
+            isFormValido() && { backgroundColor: "green" },
+            carregando && { opacity: 0.6 },
+          ]}
+          onPress={handleSubmit}
+          disabled={carregando}
+        >
+          <Text style={styles.botaoTexto}>
+            {carregando ? "Enviando..." : "Criar conta"}
+          </Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => onPress(usuario.linkedin)}>
-          <Text style={styles.button}>LinkedIn</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "	#eabcbc",
-    padding: 20,
+    padding: 24,
+    paddingBottom: 60,
+    backgroundColor: "#f5f5f5",
   },
-  buttons: {
-    backgroundColor: "#c88e8e",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  button: {
-    color: "#eabcbc",
-    textDecorationLine: "underline"
-  },
-  avatar: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 3,
-    borderColor: "#ffb1b7",
-    marginBottom: 16,
-  },
-  nome: {
-    fontSize: 22,
+  titulo: {
+    fontSize: 28,
     fontWeight: "bold",
-    color: "#b18686",
-    marginBottom: 8,
-  },
-  bio: {
-    fontSize: 14,
-    color: "	#b77e7e",
     textAlign: "center",
-    marginBottom: 16,
+    marginBottom: 24,
+    color: "#333",
   },
+  campoWrapper: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: "600", color: "#444", marginBottom: 6 },
+  input: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 10,
+    padding: 14,
+    fontSize: 16,
+  },
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 10,
+    paddingRight: 10,
+  },
+  olho: {
+    fontSize: 18,
+    padding: 6,
+  },
+  inputErro: { borderColor: "red" },
+  erro: { color: "red", fontSize: 12, marginTop: 4 },
+  chips: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  chip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: "#eee",
+  },
+  chipAtivo: { backgroundColor: "#6c47ff" },
+  termosRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 4,
+  },
+  termosText: { fontSize: 15, color: "#333" },
+  botao: {
+    backgroundColor: "#6c47ff",
+    borderRadius: 10,
+    padding: 16,
+    alignItems: "center",
+    marginTop: 24,
+  },
+  botaoTexto: { color: "#fff", fontSize: 18, fontWeight: "bold" },
 });
